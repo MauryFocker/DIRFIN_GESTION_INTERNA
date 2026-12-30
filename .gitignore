@@ -10,3 +10,7 @@ db.sqlite3
 .vscode/
 
 media/
+
+respaldo_dai.zip
+datos.json
+datos.tmp.json

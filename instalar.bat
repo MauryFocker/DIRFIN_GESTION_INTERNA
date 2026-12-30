@@ -8,9 +8,7 @@ python -m pip install -q -r requirements.txt || (echo Fallo al instalar dependen
 python scripts\preparar.py || (pause & exit /b 1)
 if not exist certs\dev.crt python scripts\generar_certificado.py
 python manage.py migrate || (pause & exit /b 1)
-echo.
-echo Crea ahora el usuario administrador:
-python manage.py createsuperuser
+if exist respaldo_dai.zip (python scripts\restaurar.py || (pause & exit /b 1)) else (echo.& echo Crea ahora el usuario administrador:& python manage.py createsuperuser)
 echo.
 echo Listo. Para iniciar el servidor ejecuta iniciar_servidor.bat y abre https://localhost/
 pause
