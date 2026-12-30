@@ -1,0 +1,15 @@
+{% extends "frontend/base.html" %}
+{% block titulo %}Notificaciones{% endblock %}
+{% block h1 %}Historial de notificaciones{% endblock %}
+{% block sub %}Creaciones y cambios de tus tickets{% endblock %}
+{% block contenido %}
+<div class="dai-card"><div class="card-b p-0">
+  {% for n in page %}
+  <a href="{% url 'frontend:detalle' n.ticket_id %}" class="notif-item {% if not n.leida %}nueva{% endif %}">
+    <span class="dot" style="background:{{ n.ticket.estado.color_estado }}"></span>
+    <span class="flex-grow-1">{{ n.mensaje }}</span><small class="text-secondary">{{ n.creada_en|date:"d-m-Y H:i" }}</small>
+  </a>
+  {% empty %}<div class="vacio"><i class="bi bi-bell-slash"></i>Sin notificaciones.</div>{% endfor %}
+</div></div>
+{% include "frontend/_paginacion.html" %}
+{% endblock %}

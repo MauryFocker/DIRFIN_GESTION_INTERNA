@@ -1,0 +1,22 @@
+{% extends "frontend/base.html" %}
+{% block titulo %}Generar reporte{% endblock %}
+{% block h1 %}Generar reporte{% endblock %}
+{% block sub %}Descarga un informe en PDF por período{% endblock %}
+{% block contenido %}
+<form method="get" action="{% url 'frontend:reporte_pdf' %}" target="_blank" class="dai-card" style="max-width:900px"><div class="card-b">
+  <div class="row g-4">
+    <div class="col-md-6">
+      <label class="form-label" for="{{ form.tipo.id_for_label }}">{{ form.tipo.label }}</label>{{ form.tipo }}
+      <label class="form-label mt-3" for="{{ form.referencia.id_for_label }}">{{ form.referencia.label }}</label>{{ form.referencia }}
+      <div class="form-text">{{ form.referencia.help_text }}</div>
+      <div class="form-label mt-3">{{ form.alcance.label }}</div>
+      <div class="reporte-opt">{% for w in form.alcance %}<div class="form-check"><label class="form-check-label d-block" for="{{ w.id_for_label }}">{{ w.tag }} {{ w.choice_label }}</label></div>{% endfor %}</div>
+    </div>
+    <div class="col-md-6">
+      <div class="form-label">{{ form.incluir.label }}</div>
+      <div class="reporte-opt">{% for w in form.incluir %}<div class="form-check"><label class="form-check-label d-block" for="{{ w.id_for_label }}">{{ w.tag }} {{ w.choice_label }}</label></div>{% endfor %}</div>
+    </div>
+  </div>
+  <div class="mt-4"><button class="btn btn-primary"><i class="bi bi-file-earmark-pdf-fill"></i> Generar PDF</button></div>
+</div></form>
+{% endblock %}

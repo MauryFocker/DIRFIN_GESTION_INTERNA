@@ -1,0 +1,39 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es-cl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ingresar · Tickets D.A.I</title>
+<link rel="icon" href="{% static 'frontend/img/logo.png' %}">
+<link rel="stylesheet" href="{% static 'frontend/vendor/bootstrap/bootstrap.min.css' %}">
+<link rel="stylesheet" href="{% static 'frontend/vendor/icons/bootstrap-icons.min.css' %}">
+<link rel="stylesheet" href="{% static 'frontend/css/dai.css' %}"></head>
+<body class="login-bg">
+<main class="login-centro">
+  <h1 class="login-titulo">Bienvenido a TICKETS D.A.I</h1>
+  <p class="login-sub">Ingresa con tu RUT para acceder a los tickets y la planificación</p>
+  <div class="login-card">
+    <span class="login-escudo"><img src="{% static 'frontend/img/logo.png' %}" alt="Dirección de Finanzas"></span>
+    {% if form.non_field_errors %}<div class="alert alert-danger py-2 small mb-3">{{ form.non_field_errors.0 }}</div>{% endif %}
+    <form method="post" novalidate>{% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <label class="form-label" for="id_username">RUT:</label>
+      {{ form.username }}
+      {% for e in form.username.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+      <label class="form-label mt-3" for="id_password">Contraseña:</label>
+      <div class="input-group">
+        {{ form.password }}
+        <button class="btn btn-outline-secondary" type="button" id="ver-pass" title="Mostrar u ocultar contraseña"><i class="bi bi-eye"></i></button>
+      </div>
+      {% for e in form.password.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+      <button class="btn btn-primary w-100 mt-4">Ingresar</button>
+    </form>
+    <p class="login-ayuda">¿Olvidaste tu contraseña? Solicita su restablecimiento al administrador del sistema.</p>
+  </div>
+  <p class="login-pie">Dirección de Finanzas · Departamento de TI</p>
+</main>
+<script>
+  document.querySelectorAll("#id_username,#id_password").forEach(i => i.addEventListener("input", () => { i.value = i.value.replace(/[^0-9kK]/g, "").replace(/[kK](?=.)/g, "").toUpperCase().slice(0, 9); }));
+  document.getElementById("ver-pass").addEventListener("click", e => {
+    const p = document.getElementById("id_password"), ver = p.type === "password";
+    p.type = ver ? "text" : "password"; e.currentTarget.firstElementChild.className = "bi bi-eye" + (ver ? "-slash" : "");
+  });
+</script>
+</body></html>

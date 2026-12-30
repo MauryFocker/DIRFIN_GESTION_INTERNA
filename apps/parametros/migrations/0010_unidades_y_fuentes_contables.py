@@ -1,0 +1,69 @@
+from django.db import migrations
+
+UNIDADES = """003;CLUB DE OFICIALES FACH
+004;CLUB QUINCHAMALI
+009;INSTITUCIONAL
+010;CUENTA OPERATIVA
+011;CUARTEL GENERAL
+017;CUENTA MATRIZ
+018;CEAFOSS
+020;Ia  BRIGADA AEREA
+022;Va BRIGADA AEREA
+026;IIa BRIGADA AEREA
+027;BASE AEREA QUINTERO
+034;IIIa BRIGADA AEREA
+040;IVa BRIGADA AEREA
+041;RED DE CONSULTORIOS
+043;S.A.F.
+044;S.A.F. CONCILIACION M/EXT (043))
+047;COMANDO LOGISTICO
+048;FIDAE
+056;REMUNERACIONES
+057;COMANDO DE PERSONAL
+058;COMANDO DE PERSONAL (Educacional)
+059;DIVISION DE EDUCACIÓN
+060;CUENTA MATRIZ (2da)
+064;HOSPITAL FACH
+065;DIVISIÓN BTAR.SOCIAL
+088;ADMINISTRACIÓN CENTRAL
+095;MISION AEREA WASHINGTON
+100;DEPTO.CONTABILIDAD INST."""
+# Pendiente: "026;REGIMIENTO" repite el código 026 (único): agregarlo desde el admin con su código correcto.
+
+ENTIDADES = """001;PRESUPUESTARIA - M / NACIONAL
+002;INTERNA - M / NACIONAL
+003;LEY DE SALUD N° 19.465
+004;PATRIMONIO AFECTACIÓN FISCAL
+005;F.O.R.A. - M / NACIONAL
+007;LEY 13.196 - M / NACIONAL
+008;INTERESES LEY 13.196 - M / NACIONAL
+010;FONDOS OBRAS FACH
+017;LEY CAPACIDADES ESTRATEGICAS - M / NACIONAL
+020;ORGANISMOS DE SALUD
+022;SERVICIO AEROFOTOGRAMETRICO
+023;SAF CONCILIACIÓN M/EXT
+030;PRESUPUESTARIA - M / EXT.
+032;INTERNA - M / EXTRANJERA
+033;F.O.R.A. - M / EXTRANJERA
+034;LEY 13.196 - M / EXTRANJERA
+035;INTERES LEY 13.196 - M / E.
+037;CAPACIDADES ESTRATEGICAS M / EXT.
+038;PATRIMONIO AFECTACIÓN FISCAL M/EXT
+039;CASOS F.M.S.
+040;FIDAE M / NACIONAL
+041;FIDAE M / NACIONAL (Fondos  Internos)
+050;FIDAE M / EXTRANJERA
+052;FIDAE M / EXTRANJERA (Fondos Internos)"""
+
+
+def cargar(apps, schema_editor):
+    for modelo, campo_cod, campo_nom, datos in (("Unidad", "no_cia", "nombre_cia", UNIDADES), ("Entidad", "no_entidad", "nombre_entidad", ENTIDADES)):
+        M = apps.get_model("parametros", modelo)
+        for linea in datos.splitlines():
+            cod, nombre = linea.split(";", 1)
+            M.objects.update_or_create(**{campo_cod: cod}, defaults={campo_nom: nombre, "activa": True})
+
+
+class Migration(migrations.Migration):
+    dependencies = [("parametros", "0009_seccion_contabilidad")]
+    operations = [migrations.RunPython(cargar, migrations.RunPython.noop)]

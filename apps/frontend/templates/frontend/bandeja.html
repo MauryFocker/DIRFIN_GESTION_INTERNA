@@ -1,0 +1,65 @@
+{% extends "frontend/base.html" %}
+{% load frontend_tags %}
+{% block titulo %}{% if cierre %}Cierre Contable{% else %}Bandeja de Tickets{% endif %}{% endblock %}
+{% block h1 %}{% if cierre %}Bandeja de Cierre Contable{% else %}Bandeja de Tickets{% endif %}{% endblock %}
+{% block sub %}{% if cierre %}Cierre Anual y Mensual{% elif es_global %}Todas las secciones{% else %}{{ perfil.secciones_texto }}{% endif %} · {{ page.paginator.count }} ticket{{ page.paginator.count|pluralize }}{% endblock %}
+{% block acciones %}<a href="{% if cierre %}{% url 'frontend:cierre_nuevo' %}{% else %}{% url 'frontend:nuevo' %}{% endif %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nuevo ticket</a>{% endblock %}
+
+{% block contenido %}
+<div class="chips mb-3">
+  <a class="chip {% if not request.GET.estado %}activo{% endif %}" href="?{% qs_sin_pagina estado='' %}">Todos</a>
+  {% for c in chips %}
+  <a class="chip {% if request.GET.estado == c.estado.pk|stringformat:'s' %}activo{% endif %}" href="?{% qs_sin_pagina estado=c.estado.pk %}">
+    <span class="dot" style="background:{{ c.estado.color_estado }}"></span>{{ c.estado }} <b>{{ c.n }}</b></a>
+  {% endfor %}
+</div>
+
+<form method="get" class="dai-card mb-3"><div class="card-b">
+  <div class="row g-3 align-items-end">
+    <div class="col-lg-4"><label class="form-label">Buscar</label>{{ filtro.q }}</div>
+    {% if es_global and not cierre %}<div class="col-lg-3 col-6"><label class="form-label">Sección</label>{{ filtro.seccion }}</div>{% endif %}
+    <div class="col-lg-3 col-6"><label class="form-label">Categoría</label>{{ filtro.categoria }}</div>
+    <div class="col-lg-3 col-6"><label class="form-label">Unidad</label>{{ filtro.unidad }}</div>
+    <div class="col-lg-3 col-6"><label class="form-label">Fuente de Financiamiento</label>{{ filtro.entidad }}</div>
+    <div class="col-lg-3 col-6"><label class="form-label">Asignado a</label>{{ filtro.asignado_a }}</div>
+    <div class="col-lg-2 col-6"><label class="form-label">Desde</label>{{ filtro.desde }}</div>
+    <div class="col-lg-2 col-6"><label class="form-label">Hasta</label>{{ filtro.hasta }}</div>
+    <input type="hidden" name="estado" value="{{ request.GET.estado }}">
+    <div class="col-auto ms-auto d-flex gap-2">
+      {% if hay_filtros %}<a href="{% if cierre %}{% url 'frontend:cierre_bandeja' %}{% else %}{% url 'frontend:bandeja' %}{% endif %}" class="btn btn-outline-secondary">Limpiar</a>{% endif %}
+      <button class="btn btn-navy"><i class="bi bi-funnel-fill"></i> Aplicar</button>
+    </div>
+  </div>
+</div></form>
+
+<div class="dai-card">
+  <div class="table-responsive">
+  <table class="dai">
+    <thead><tr><th>N°</th><th>Fecha</th>{% if es_global and not cierre %}<th>Sección</th>{% endif %}<th>Categoría</th>{% if cierre %}<th>Sub-categoría</th><th>Módulo SAFI</th>{% endif %}<th>Unidad</th><th>Fuente de Financ.</th><th>Solicitante</th><th>Asignado a</th><th>Importancia</th><th>Estado</th><th>Anexado a</th></tr></thead>
+    <tbody>
+    {% for t in page %}
+      <tr class="fila-link" data-href="{% url 'frontend:detalle' t.pk %}">
+        <td><a class="num" href="{% url 'frontend:detalle' t.pk %}">{{ t.codigo }}</a>{% if t.origen %}<div class="small text-secondary">↳ anexo de {{ t.origen.codigo }}</div>{% endif %}</td>
+        <td class="text-nowrap">{{ t.creado_en|date:"d-m-Y H:i" }}</td>
+        {% if es_global and not cierre %}<td>{{ t.seccion }}</td>{% endif %}
+        <td>{{ t.categoria.nombre|truncatechars:48 }}{% if t.nombre_programa %}<div class="small text-secondary">{{ t.nombre_programa }}</div>{% endif %}</td>
+        {% if cierre %}<td>{{ t.subcategoria|default:"—" }}</td><td>{{ t.modulo|default:"—" }}</td>{% endif %}
+        <td>{{ t.unidad.no_cia }} <span class="text-secondary">{{ t.unidad.nombre_cia|truncatechars:24 }}</span></td>
+        <td>{{ t.entidad.no_entidad|default:"—" }}</td>
+        <td>{{ t.solicitante_completo }}</td>
+        <td>{{ t.asignado_a|default:"Sin asignar" }}</td>
+        <td>{{ t.get_prioridad_display|default:"—" }}</td>
+        <td>{% include "frontend/_estado.html" with estado=t.estado %}</td>
+        <td>{% for a in t.anexos.all %}<div class="text-nowrap">{{ a.seccion }} <span class="text-secondary small">({{ a.codigo }})</span></div>{% empty %}—{% endfor %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="13"><div class="vacio"><i class="bi bi-inbox"></i>No hay tickets que mostrar.</div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div class="card-b d-flex justify-content-between align-items-center">
+    <small class="text-secondary">{% if page.paginator.count %}Mostrando {{ page.start_index }} - {{ page.end_index }} de {{ page.paginator.count }} tickets{% endif %}</small>
+    {% include "frontend/_paginacion.html" %}
+  </div>
+</div>
+{% endblock %}

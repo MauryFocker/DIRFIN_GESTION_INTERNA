@@ -1,0 +1,14 @@
+{% extends "frontend/base.html" %}
+{% block titulo %}Eliminar tarea{% endblock %}
+{% block h1 %}Eliminar tarea diaria{% endblock %}
+{% block sub %}{{ tarea.titulo }}{% endblock %}
+{% block acciones %}<a href="{% url 'frontend:tarea_editar' tarea.pk %}" class="btn btn-outline-secondary">Volver</a>{% endblock %}
+{% block contenido %}
+<form method="post" class="dai-card" style="max-width:640px"><div class="card-b">
+  {% csrf_token %}
+  <div class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill"></i> Se eliminará la tarea <b>{{ tarea.titulo }}</b> y todo su historial: {{ n_dias }} día{{ n_dias|pluralize }} de tarjetas con sus revisiones y movimientos. <b>No se puede deshacer.</b></div>
+  <p class="text-secondary">Si solo quieres que deje de aparecer cada día conservando el historial, mejor edítala y desmarca <b>Activa</b>.</p>
+  <div class="d-flex gap-2"><button class="btn btn-danger"><i class="bi bi-trash-fill"></i> Sí, eliminar definitivamente</button>
+    <a href="{% url 'frontend:tarea_editar' tarea.pk %}" class="btn btn-outline-secondary">Cancelar</a></div>
+</div></form>
+{% endblock %}

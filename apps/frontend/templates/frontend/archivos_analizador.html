@@ -1,0 +1,161 @@
+{% extends "frontend/base.html" %}
+{% block titulo %}Analizador de archivos{% endblock %}
+{% block h1 %}Analizador de archivos XML/INF{% endblock %}
+{% block sub %}{% if version %}{{ version.archivo.get_unidad_informante_display }} · {{ version.archivo.tipo }} · {{ version.archivo.nombre }} · versión {{ version.rotulo }}{% else %}Sube un archivo o abre uno ya subido para analizarlo con las reglas del tipo{% endif %}{% endblock %}
+{% block acciones %}{% if version %}<a href="{% url 'frontend:archivos' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Otros archivos</a> {% endif %}<a href="{% url 'frontend:archivos_historial' %}" class="btn btn-outline-secondary"><i class="bi bi-clock-history"></i> Historial de edición</a>{% endblock %}
+{% block contenido %}
+<div class="dai-card mb-3"><div class="card-b">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="row g-3 align-items-end">
+      <div class="col-lg-3 col-md-4"><label class="form-label" for="{{ form.unidad_informante.id_for_label }}">{{ form.unidad_informante.label }}</label>{{ form.unidad_informante }}<div class="text-danger small">{{ form.unidad_informante.errors }}</div></div>
+      <div class="col-lg-3 col-md-4"><label class="form-label" for="{{ form.tipo.id_for_label }}">{{ form.tipo.label }}</label>{{ form.tipo }}<div class="text-danger small">{{ form.tipo.errors }}</div></div>
+      <div class="col-lg-4 col-md-8"><label class="form-label" for="{{ form.archivo.id_for_label }}">{{ form.archivo.label }}</label>{{ form.archivo }}<div class="text-danger small">{{ form.archivo.errors }}</div></div>
+      <div class="col-auto ms-auto"><button class="btn btn-primary"><i class="bi bi-upload"></i> Subir y analizar</button></div>
+    </div>
+    <div class="form-text mt-2">Máximo 20 MB. Cada archivo queda guardado como versión 1; cada corrección crea una versión nueva.</div>
+  </form>
+  <form method="get" class="row g-2 align-items-end border-top pt-3 mt-3">
+    <div class="col-lg-9"><label class="form-label" for="abrir">Abrir un archivo ya subido</label>
+      <select id="abrir" name="v" class="form-select" onchange="if(this.value)this.form.submit()"><option value="">Seleccione…</option>
+        {% for a in selector %}<option value="{{ a.ultima_pk }}" {% if version and version.archivo_id == a.pk %}selected{% endif %}>{{ a.get_unidad_informante_display }} · {{ a.tipo }} · {{ a.nombre }} ({% if a.ultima_etq %}{{ a.ultima_etq }}{% else %}v{{ a.ultima_n }}{% endif %}) · {{ a.creado_en|date:"d-m-Y" }}</option>{% endfor %}</select></div>
+    <noscript><div class="col-auto"><button class="btn btn-navy">Abrir</button></div></noscript>
+  </form>
+</div></div>
+
+{% if version %}
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="dai-card"><div class="card-h">
+      <span><i class="bi bi-file-earmark-code"></i> Contenido del archivo <span class="badge text-bg-light">{{ lectura.formato|upper }}</span> <span class="badge text-bg-light">{{ lectura.total }} {% if lectura.formato == 'xml' %}etiqueta{{ lectura.total|pluralize }}{% else %}fila{{ lectura.total|pluralize }}{% endif %}</span></span>
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'frontend:archivo_descargar' version.pk %}"><i class="bi bi-download"></i> Descargar {{ version.rotulo }}</a>
+    </div>
+    {% if lectura.error %}
+      <div class="card-b"><div class="alert alert-danger mb-0"><i class="bi bi-x-octagon-fill"></i> {{ lectura.error }}</div></div>
+    {% elif lectura.formato == 'xml' %}
+      <div class="card-b border-bottom d-flex flex-wrap gap-2 align-items-center">
+        <form method="get" class="d-flex gap-2 flex-grow-1"><input type="hidden" name="v" value="{{ version.pk }}">{% if revisado %}<input type="hidden" name="revisar" value="1">{% endif %}{% if revisado and not solo and lectura.hallazgos %}<input type="hidden" name="todo" value="1">{% endif %}
+          <input class="form-control" style="max-width:320px" name="q" value="{{ q }}" placeholder="Buscar etiqueta o valor…"><button class="btn btn-navy"><i class="bi bi-search"></i></button>
+          {% if q %}<a class="btn btn-outline-secondary" href="?v={{ version.pk }}{% if revisado %}&revisar=1{% endif %}">Limpiar</a>{% endif %}</form>
+        {% if revisado and lectura.hallazgos %}
+          {% if solo %}<span class="badge text-bg-danger">Solo registros con errores</span><a class="small" href="?v={{ version.pk }}&revisar=1&todo=1">Ver todo el archivo</a>
+          {% else %}<a class="small" href="?v={{ version.pk }}&revisar=1">Ver solo registros con errores</a>{% endif %}
+        {% endif %}
+      </div>
+      <div class="xml-arbol" id="arbol">{% for l in lectura.lineas %}<div class="xl" style="padding-left:{{ l.pad }}px"{% if l.t == 'hoja' %} id="n{{ l.i }}"{% endif %}>{% if l.t == 'abre' %}<span class="xt">&lt;{{ l.tag }}&gt;</span>{% elif l.t == 'cierra' %}<span class="xt">&lt;/{{ l.tag }}&gt;</span>{% elif l.t == 'mas' %}<span class="text-secondary">… (continúa)</span>{% else %}<span class="xt">&lt;{{ l.tag }}&gt;</span>{% if l.malo %}<input class="v-edit" form="f-corregir" data-g="{{ l.g }}" data-i="{{ l.i }}" data-orig="{{ l.v }}" value="{{ l.v }}" style="width:{{ l.w }}ch" aria-label="Valor de {{ l.tag }}">{% else %}<span class="xv">{{ l.v }}</span>{% endif %}<span class="xt">&lt;/{{ l.cierre }}&gt;</span>{% endif %}</div>
+      {% empty %}<div class="vacio"><i class="bi bi-search"></i>Sin resultados.</div>{% endfor %}</div>
+      {% if lectura.truncado %}<div class="card-b small text-secondary border-top">Se muestran las primeras {{ lectura.lineas|length }} de {{ lectura.lineas_total }} líneas. El archivo guardado está completo y la revisión analiza todo; las correcciones por grupo se aplican a todas las apariciones.</div>{% endif %}
+    {% else %}
+      <div class="table-responsive" style="max-height:560px;overflow:auto"><table class="dai"><tbody>
+        {% for fila in lectura.filas %}<tr><td class="text-secondary">{{ forloop.counter }}</td>{% for c in fila %}<td>{{ c }}</td>{% endfor %}</tr>
+        {% empty %}<tr><td><div class="vacio"><i class="bi bi-file-earmark"></i>Archivo vacío.</div></td></tr>{% endfor %}
+      </tbody></table></div>
+      {% if lectura.truncado %}<div class="card-b small text-secondary">Se muestran las primeras 1.000 filas de {{ lectura.total }}; el análisis revisa todo.</div>{% endif %}
+    {% endif %}
+    </div>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="dai-card mb-3"><div class="card-h"><span><i class="bi bi-bug-fill"></i> Hallazgos</span>{% if revisado %}<span>{% if lectura.hallazgos %}<span class="badge text-bg-danger">{{ lectura.hallazgos|length }}</span>{% endif %}</span>{% endif %}</div><div class="card-b">
+      {% if revisado and not lectura.error %}<a class="btn btn-primary w-100 mb-3" href="?v={{ version.pk }}&revisar=1"><i class="bi bi-arrow-repeat"></i> Volver a revisar documento</a>{% endif %}
+      {% if lectura.error %}
+        <div class="text-danger fw-medium mb-1">1 problema de formato</div><div class="small">{{ lectura.error }}</div>
+      {% elif not revisado %}
+        <div class="vacio py-3"><i class="bi bi-search"></i>Este archivo aún no se ha revisado.<div class="small mt-1">Se aplicarán las {{ n_reglas }} regla{{ n_reglas|pluralize }} activa{{ n_reglas|pluralize }} de {{ tipo_reglas }}. Ajusta las reglas abajo y revisa cuando estés listo.</div></div>
+        <a class="btn btn-primary w-100" href="?v={{ version.pk }}&revisar=1"><i class="bi bi-play-fill"></i> Revisar documento</a>
+      {% elif not hay_reglas %}
+        <div class="vacio py-3"><i class="bi bi-sliders"></i>No hay reglas activas para {{ tipo_reglas }}.<div class="small mt-1">Agrégalas en el panel «Reglas» y vuelve a revisar.</div></div>
+      {% elif not lectura.grupos %}
+        <div class="vacio py-3 text-success"><i class="bi bi-check-circle-fill"></i>Sin valores incorrectos según las reglas.</div>
+      {% else %}
+        <form method="post" id="f-corregir" action="{% url 'frontend:archivo_corregir' version.pk %}">{% csrf_token %}
+          <div class="small mb-2"><b>{{ lectura.hallazgos|length }}</b> valor{{ lectura.hallazgos|length|pluralize:",es" }} incorrecto{{ lectura.hallazgos|length|pluralize }} en {{ lectura.grupos|length }} grupo{{ lectura.grupos|length|pluralize }}.
+            {% if lectura.formato == 'xml' %}Escribe el valor correcto de un grupo para cambiar <b>todas</b> sus apariciones, o edita un valor directamente en el árbol. Los cambios se ven en el árbol antes de guardar.{% endif %}</div>
+          {% for g in lectura.grupos %}
+          <div class="border rounded p-2 mb-2">
+            <input type="hidden" name="etq_{{ forloop.counter0 }}" value="{{ g.etiqueta }}"><input type="hidden" name="val_{{ forloop.counter0 }}" value="{{ g.valor }}">
+            <div class="d-flex justify-content-between align-items-center"><span class="font-monospace small">&lt;{{ g.etiqueta }}&gt;</span><span><span class="badge text-bg-danger">{{ g.valor }}</span> <span class="text-secondary small">× {{ g.n }}</span></span></div>
+            {% if lectura.formato == 'xml' %}<input class="form-control form-control-sm mt-2 grupo-input" data-k="{{ forloop.counter0 }}" data-n="{{ g.n }}" name="nuevo_{{ forloop.counter0 }}" placeholder="Valor correcto para las {{ g.n }}" maxlength="200">{% endif %}
+            <details class="mt-1"><summary class="small text-secondary">Ubicaciones{% if g.n > 30 %} (primeras 30){% endif %}</summary>
+              <ul class="small list-unstyled mb-0 mt-1" style="max-height:140px;overflow:auto">{% for e in g.ejemplos %}<li class="font-monospace">{% if e.i != None %}<a href="#n{{ e.i }}">{{ e.ruta }}</a>{% else %}{{ e.ruta }}{% endif %}</li>{% endfor %}</ul></details>
+          </div>
+          {% endfor %}
+          {% if lectura.formato == 'xml' %}
+          <label class="form-label small mb-1" for="etq-version">Nombre de la nueva versión (máx. 15 caracteres)</label>
+          <input id="etq-version" class="form-control mb-2" name="etiqueta" maxlength="15" value="v{{ version.archivo.versiones.count|add:1 }}">
+          <div class="small mb-2">Cambios pendientes: <b id="pendientes">0</b> valor<span class="text-secondary">(es)</span></div>
+          <button class="btn btn-primary w-100"><i class="bi bi-save-fill"></i> Guardar cambios y crear nueva versión</button>
+          <div class="small text-secondary mt-2">El archivo conserva su nombre <b>{{ version.archivo.nombre }}</b>; solo cambia la versión. Todas las correcciones se guardan juntas y esta versión no se pierde.{% if not es_ultima %} <span class="text-danger">Estás corrigiendo una versión antigua.</span>{% endif %}</div>
+          {% else %}<div class="small text-secondary">La corrección de valores está disponible por ahora para archivos XML.</div>{% endif %}
+        </form>
+      {% endif %}
+    </div></div>
+
+    <div class="dai-card mb-3"><div class="card-h"><span><i class="bi bi-file-earmark-arrow-up"></i> Archivo base</span></div><div class="card-b vstack gap-3">
+      <form method="post" action="{% url 'frontend:archivo_renombrar' version.archivo_id %}">{% csrf_token %}<input type="hidden" name="v" value="{{ version.pk }}">
+        <label class="form-label" for="nombre-archivo">Nombre del archivo</label>
+        <div class="input-group"><input id="nombre-archivo" class="form-control" name="nombre" value="{{ version.archivo.nombre }}" maxlength="195"><button class="btn btn-outline-primary">Guardar nombre</button></div>
+      </form>
+      <form method="post" enctype="multipart/form-data" action="{% url 'frontend:archivo_reemplazar' version.archivo_id %}" class="border-top pt-3">{% csrf_token %}
+        <label class="form-label" for="reemplazo">Reemplazar por el archivo completo ({{ version.archivo.formato|upper }})</label>
+        <input id="reemplazo" class="form-control mb-2" type="file" name="archivo" accept=".{{ version.archivo.formato }}" required>
+        <label class="form-label small mb-1" for="etq-reemplazo">Nombre de la versión (máx. 15 caracteres)</label>
+        <input id="etq-reemplazo" class="form-control mb-2" name="etiqueta" maxlength="15" value="v{{ version.archivo.versiones.count|add:1 }}">
+        <button class="btn btn-outline-danger w-100" onclick="return confirm('El archivo subido quedará como versión nueva de {{ version.archivo.nombre|escapejs }}. Las versiones anteriores siguen en el historial. ¿Continuar?')"><i class="bi bi-arrow-repeat"></i> Reemplazar archivo base</button>
+        <div class="form-text">Queda como versión nueva del mismo archivo (misma unidad y tipo); el historial anterior se conserva.</div>
+      </form>
+    </div></div>
+
+    {% include "frontend/_archivos_reglas.html" %}
+  </div>
+</div>
+{% else %}
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="dai-card"><div class="card-h"><span><i class="bi bi-folder2-open"></i> Archivos subidos</span><span class="badge text-bg-light">{{ archivos|length }}</span></div>
+    <div class="table-responsive"><table class="dai">
+      <thead><tr><th>Unidad</th><th>Tipo</th><th>Archivo</th><th>Versión</th><th>Subido</th><th></th></tr></thead><tbody>
+      {% for a in archivos %}
+        <tr class="fila-link" data-href="{% url 'frontend:archivos' %}?v={{ a.ultima_pk }}"><td class="small">{{ a.get_unidad_informante_display }}</td><td><span class="badge text-bg-light">{{ a.tipo }}</span></td>
+          <td>{{ a.nombre }}</td><td>{% if a.ultima_etq %}{{ a.ultima_etq }}{% else %}v{{ a.ultima_n }}{% endif %}</td><td class="text-nowrap">{{ a.creado_en|date:"d-m-Y H:i" }}</td>
+          <td class="text-end"><a class="btn btn-sm btn-primary" href="{% url 'frontend:archivos' %}?v={{ a.ultima_pk }}"><i class="bi bi-search"></i> Analizar</a></td></tr>
+      {% empty %}<tr><td colspan="6"><div class="vacio"><i class="bi bi-file-earmark-code"></i>Aún no hay archivos: sube el primero arriba.</div></td></tr>{% endfor %}
+      </tbody></table></div></div>
+  </div>
+  <div class="col-xl-4">
+    <div class="chips mb-3">{% for t, _ in tipos %}<a class="chip {% if tipo_reglas == t %}activo{% endif %}" href="?tipo={{ t }}">{{ t }}</a>{% endfor %}</div>
+    {% include "frontend/_archivos_reglas.html" %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if version and lectura.formato == 'xml' %}<script>
+  // Los valores con error se editan en el árbol; los campos de grupo cambian todas sus apariciones y se ve el resultado al instante.
+  (() => {
+    const edits = [...document.querySelectorAll(".v-edit")], grupos = [...document.querySelectorAll(".grupo-input")];
+    const pend = document.getElementById("pendientes");
+    const marcar = (e) => e.classList.toggle("cambiado", e.value !== e.dataset.orig);
+    const contar = () => {
+      const activos = grupos.filter((g) => g.value.trim()), conValor = new Set(activos.map((g) => g.dataset.k));
+      const sueltos = edits.filter((e) => e.dataset.manual && !conValor.has(e.dataset.g) && e.value.trim() && e.value !== e.dataset.orig).length;
+      if (pend) pend.textContent = activos.reduce((a, g) => a + +g.dataset.n, 0) + sueltos;
+    };
+    grupos.forEach((g) => g.addEventListener("input", () => {
+      edits.filter((e) => e.dataset.g === g.dataset.k && !e.dataset.manual).forEach((e) => { e.value = g.value.trim() || e.dataset.orig; marcar(e); });
+      contar();
+    }));
+    edits.forEach((e) => e.addEventListener("input", () => { e.dataset.manual = "1"; e.name = "ed_" + e.dataset.i; marcar(e); contar(); }));
+    // Al editar un grupo o un valor, se destacan sus filas en el árbol y se desplaza hasta la primera
+    const arbol = document.getElementById("arbol");
+    const destacar = (els) => {
+      arbol.querySelectorAll(".xl.activa").forEach((x) => x.classList.remove("activa"));
+      const filas = els.map((e) => e.closest(".xl")).filter(Boolean);
+      filas.forEach((f) => f.classList.add("activa"));
+      if (filas[0]) arbol.scrollTo({ top: filas[0].offsetTop - arbol.clientHeight / 3, behavior: "smooth" });
+    };
+    grupos.forEach((g) => ["focus", "input"].forEach((ev) => g.addEventListener(ev, () => destacar(edits.filter((e) => e.dataset.g === g.dataset.k)))));
+    edits.forEach((e) => e.addEventListener("focus", () => destacar([e])));
+    // Enter dentro del árbol no debe guardar por accidente
+    document.querySelectorAll(".v-edit, .grupo-input").forEach((el) => el.addEventListener("keydown", (ev) => { if (ev.key === "Enter") ev.preventDefault(); }));
+  })();
+</script>{% endif %}{% endblock %}

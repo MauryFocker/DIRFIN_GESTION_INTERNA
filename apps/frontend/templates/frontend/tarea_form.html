@@ -1,0 +1,37 @@
+{% extends "frontend/base.html" %}
+{% block titulo %}{% if editando %}Editar tarea diaria{% else %}Nueva tarea diaria{% endif %}{% endblock %}
+{% block h1 %}{% if editando %}Editar tarea diaria{% else %}Nueva tarea diaria{% endif %}{% endblock %}
+{% block sub %}{% if editando %}Los cambios rigen desde hoy; el historial de días anteriores se conserva{% else %}Aparecerá cada día en el tablero, en estado Pendiente{% endif %}{% endblock %}
+{% block acciones %}<a href="{% url 'frontend:tablero' %}" class="btn btn-outline-secondary">Volver al tablero</a>{% endblock %}
+{% block contenido %}
+<form method="post" class="dai-card" style="max-width:760px"><div class="card-b">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="row g-3">
+    <div class="col-12"><label class="form-label" for="{{ form.titulo.id_for_label }}">Título</label>{{ form.titulo }}<div class="text-danger small">{{ form.titulo.errors }}</div></div>
+    <div class="col-12"><label class="form-label" for="{{ form.descripcion.id_for_label }}">Descripción</label>{{ form.descripcion }}</div>
+    <div class="col-md-6"><label class="form-label" for="{{ form.seccion.id_for_label }}">{{ form.seccion.label }}</label>{{ form.seccion }}<div class="text-danger small">{{ form.seccion.errors }}</div></div>
+    <div class="col-md-6"><label class="form-label" for="{{ form.prioridad.id_for_label }}">Prioridad</label>{{ form.prioridad }}</div>
+    <div class="col-md-6"><label class="form-label" for="{{ form.hora_limite.id_for_label }}">Hora límite (opcional)</label>{{ form.hora_limite }}<div class="text-danger small">{{ form.hora_limite.errors }}</div></div>
+    <div class="col-md-6"><label class="form-label" for="{{ form.responsable_principal.id_for_label }}">Responsable principal</label>{{ form.responsable_principal }}<div class="text-danger small">{{ form.responsable_principal.errors }}</div></div>
+    <div class="col-md-6"><label class="form-label" for="{{ form.responsable_secundario.id_for_label }}">Responsable secundario</label>{{ form.responsable_secundario }}<div class="text-danger small">{{ form.responsable_secundario.errors }}</div></div>
+    <div class="col-12"><div class="form-check form-switch">{{ form.mensual }}<label class="form-check-label fw-medium" for="{{ form.mensual.id_for_label }}">{{ form.mensual.label }}</label></div><div class="form-text">{{ form.mensual.help_text }}</div></div>
+    <div class="col-md-6 {% if not form.mensual.value %}d-none{% endif %}" id="grupo-mensual"><label class="form-label" for="{{ form.fecha_mensual.id_for_label }}">{{ form.fecha_mensual.label }}</label>{{ form.fecha_mensual }}<div class="form-text">{{ form.fecha_mensual.help_text }}</div><div class="text-danger small">{{ form.fecha_mensual.errors }}</div></div>
+    <div class="col-12 mt-2"><div class="fw-semibold"><i class="bi bi-alarm"></i> Horarios de revisión (opcional)</div>
+      <div class="form-text mb-2">Para tareas que se revisan varias veces al día. Cada horario aparece como casilla en la tarjeta y se marca cuando toca revisar, quedando registrada la hora real.</div></div>
+    <div class="col-12"><label class="form-label" for="{{ form.horarios.id_for_label }}">{{ form.horarios.label }}</label>{{ form.horarios }}<div class="form-text">{{ form.horarios.help_text }}</div><div class="text-danger small">{{ form.horarios.errors }}</div></div>
+    <div class="col-12"><div class="form-text mb-1">…o genera los horarios por período:</div>
+      <div class="row g-2"><div class="col-4">{{ form.rev_desde }}<small class="text-secondary">Desde</small></div><div class="col-4">{{ form.rev_hasta }}<small class="text-secondary">Hasta</small></div><div class="col-4">{{ form.rev_cada }}<small class="text-secondary">Cada</small></div></div>
+      <div class="text-danger small">{{ form.rev_cada.errors }}{{ form.rev_desde.errors }}{{ form.rev_hasta.errors }}</div></div>
+    {% if form.activa %}<div class="col-12"><div class="form-check form-switch">{{ form.activa }}<label class="form-check-label fw-medium" for="{{ form.activa.id_for_label }}">{{ form.activa.label }}</label></div><div class="form-text">{{ form.activa.help_text }}</div></div>{% endif %}
+  </div>
+  <div class="mt-4 d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-check-lg"></i> {% if editando %}Guardar cambios{% else %}Crear tarea{% endif %}</button><a href="{% url 'frontend:tablero' %}" class="btn btn-outline-secondary">Cancelar</a>
+    {% if editando %}<a href="{% url 'frontend:tarea_eliminar' form.instance.pk %}" class="btn btn-outline-danger ms-auto"><i class="bi bi-trash"></i> Eliminar tarea</a>{% endif %}</div>
+</div></form>
+{% endblock %}
+{% block scripts %}<script>
+  (() => {
+    const sw = document.getElementById("{{ form.mensual.id_for_label }}"), grupo = document.getElementById("grupo-mensual");
+    sw.addEventListener("change", () => grupo.classList.toggle("d-none", !sw.checked));
+  })();
+</script>{% endblock %}

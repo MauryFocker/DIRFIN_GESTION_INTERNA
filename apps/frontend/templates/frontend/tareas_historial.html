@@ -1,0 +1,23 @@
+{% extends "frontend/base.html" %}
+{% load frontend_tags %}
+{% block titulo %}Historial de tareas{% endblock %}
+{% block h1 %}Historial de tareas diarias{% endblock %}
+{% block sub %}Cumplimiento día a día{% endblock %}
+{% block acciones %}<a href="{% url 'frontend:tablero' %}" class="btn btn-outline-secondary">Volver al tablero</a>{% endblock %}
+{% block contenido %}
+<form method="get" class="dai-card mb-3"><div class="card-b"><div class="row g-3 align-items-end">
+  <div class="col-md-3 col-6"><label class="form-label">Desde</label>{{ filtro.desde }}</div>
+  <div class="col-md-3 col-6"><label class="form-label">Hasta</label>{{ filtro.hasta }}</div>
+  <div class="col-md-4"><label class="form-label">Tarea</label>{{ filtro.tarea }}</div>
+  <div class="col-auto ms-auto"><button class="btn btn-navy"><i class="bi bi-funnel-fill"></i> Aplicar</button></div>
+</div></div></form>
+<div class="dai-card"><div class="table-responsive"><table class="dai">
+  <thead><tr><th>Fecha</th><th>Tareas</th><th>Completadas</th><th>Bloqueadas</th><th style="width:30%">Cumplimiento</th><th></th></tr></thead>
+  <tbody>{% for d in page %}
+    <tr><td class="text-nowrap fw-medium">{{ d.fecha|date:"D d-m-Y" }}</td><td>{{ d.total }}</td><td>{{ d.hechas }}</td><td>{{ d.bloqueadas }}</td>
+      <td><div class="d-flex align-items-center gap-2"><div class="progress flex-grow-1" style="height:8px"><div class="progress-bar {% if d.pct == 100 %}bg-success{% endif %}" style="width:{{ d.pct }}%"></div></div><b class="small">{{ d.pct }}%</b></div></td>
+      <td class="text-end"><a href="{% url 'frontend:tablero' %}?fecha={{ d.fecha|date:'Y-m-d' }}" class="btn btn-sm btn-outline-primary">Ver tablero</a></td></tr>
+  {% empty %}<tr><td colspan="6"><div class="vacio"><i class="bi bi-calendar-x"></i>Aún no hay días registrados.</div></td></tr>{% endfor %}</tbody>
+</table></div>
+<div class="card-b d-flex justify-content-end">{% include "frontend/_paginacion.html" %}</div></div>
+{% endblock %}

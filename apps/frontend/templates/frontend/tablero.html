@@ -1,0 +1,82 @@
+{% extends "frontend/base.html" %}
+{% load static %}
+{% block titulo %}Tareas diarias{% endblock %}
+{% block h1 %}Tareas diarias{% endblock %}
+{% block sub %}{% if es_global %}{% if seccion_sel %}{{ seccion_sel }}{% else %}Todas las secciones{% endif %}{% else %}{{ perfil.secciones_texto }}{% endif %} · {{ fecha|date:"l d \d\e F \d\e Y" }}{% endblock %}
+{% block acciones %}
+  {% if puede_crear %}<a href="{% url 'frontend:tarea_nueva' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nueva tarea diaria</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+{% csrf_token %}
+<div class="dai-card mb-3"><div class="card-b d-flex flex-wrap align-items-center gap-3">
+  <div class="btn-group">
+    <a class="btn btn-outline-secondary" href="?fecha={{ anterior|date:'Y-m-d' }}{% if seccion_sel %}&seccion={{ seccion_sel.pk }}{% endif %}" title="Día anterior"><i class="bi bi-chevron-left"></i></a>
+    <a class="btn btn-outline-secondary {% if editable %}active{% endif %}" href="?{% if seccion_sel %}seccion={{ seccion_sel.pk }}{% endif %}">Hoy</a>
+    {% if siguiente %}<a class="btn btn-outline-secondary" href="?fecha={{ siguiente|date:'Y-m-d' }}{% if seccion_sel %}&seccion={{ seccion_sel.pk }}{% endif %}" title="Día siguiente"><i class="bi bi-chevron-right"></i></a>{% endif %}
+  </div>
+  <form method="get" class="d-flex gap-2 align-items-center">
+    <input type="date" name="fecha" value="{{ fecha|date:'Y-m-d' }}" max="{{ hoy|date:'Y-m-d' }}" class="form-control" onchange="this.form.submit()">
+    {% if es_global %}<select name="seccion" class="form-select" onchange="this.form.submit()"><option value="">Todas las secciones</option>
+      {% for s in secciones %}<option value="{{ s.pk }}" {% if seccion_sel.pk == s.pk %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>{% endif %}
+  </form>
+  <div class="ms-auto d-flex align-items-center gap-3" style="min-width:260px">
+    <div class="flex-grow-1"><div class="d-flex justify-content-between gap-3 small mb-1"><span>{{ hechas }} de {{ total }} completadas</span><b>{{ pct }}%</b></div>
+      <div class="progress" style="height:8px"><div class="progress-bar bg-success" style="width:{{ pct }}%"></div></div></div>
+    <a href="{% url 'frontend:tareas_historial' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-clock-history"></i> Historial</a>
+  </div>
+</div></div>
+
+{% if not editable %}<div class="alert alert-secondary py-2"><i class="bi bi-lock-fill"></i> Estás viendo el historial del {{ fecha|date:"d-m-Y" }}: solo lectura.</div>{% endif %}
+
+<div class="kanban" id="kanban" data-editable="{{ editable|yesno:'1,0' }}" data-mover="{% url 'frontend:ejecucion_mover' 0 %}" data-detalle="{% url 'frontend:ejecucion_detalle' 0 %}" data-marcar="{% url 'frontend:revision_marcar' 0 %}">
+{% for c in columnas %}
+  <section class="kb-col" data-estado="{{ c.estado.pk }}" data-tipo="{{ c.estado.tipo_estado }}">
+    <header style="background:{{ c.estado.color_estado }}">{{ c.estado }} <span class="kb-n">{{ c.tarjetas|length }}</span></header>
+    <div class="kb-body">
+    {% for t in c.tarjetas %}
+      <article class="kb-card" data-id="{{ t.pk }}" {% if editable %}draggable="true"{% endif %}>
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div class="kb-titulo">{{ t.tarea.titulo }}</div>
+          <div class="d-flex align-items-start gap-2">
+          {% if puede_editar %}<a href="{% url 'frontend:tarea_editar' t.tarea_id %}" class="text-secondary" title="Editar tarea"><i class="bi bi-pencil-square"></i></a>{% endif %}
+          {% if editable %}
+          <div class="dropdown"><button class="btn btn-sm btn-link p-0 text-secondary" data-bs-toggle="dropdown" title="Mover a…"><i class="bi bi-three-dots-vertical"></i></button>
+            <ul class="dropdown-menu dropdown-menu-end"><li><h6 class="dropdown-header">Mover a</h6></li>
+              {% for o in columnas %}<li><button type="button" class="dropdown-item" data-mover-a="{{ o.estado.pk }}">{{ o.estado }}</button></li>{% endfor %}</ul></div>
+          {% endif %}
+          </div>
+        </div>
+        <div class="kb-meta">
+          <span class="pill prio-{{ t.tarea.prioridad }}">{{ t.tarea.get_prioridad_display }}</span>{% if t.tarea.dia_mes %}<span class="pill" title="Tarea mensual"><i class="bi bi-calendar-event"></i> Mensual · día {{ t.tarea.dia_mes }}</span>{% endif %}
+          {% if t.tarea.hora_limite %}<span class="kb-limite {% if t.vencida %}vencida{% endif %}"><i class="bi bi-alarm"></i> {{ t.tarea.hora_limite|time:"H:i" }}</span>{% endif %}
+          {% if es_global %}<span class="kb-sec">{{ t.tarea.seccion }}</span>{% endif %}
+          <span class="ms-auto d-flex gap-1">
+          {% if t.responsable_principal %}<span class="kb-resp" title="Principal: {{ t.responsable_principal }}">{{ t.responsable_principal.nombre|slice:":1" }}</span>{% endif %}
+          {% if t.responsable_secundario %}<span class="kb-resp sec" title="Secundario: {{ t.responsable_secundario }}">{{ t.responsable_secundario.nombre|slice:":1" }}</span>{% endif %}
+          </span>
+        </div>
+        {% if t.revs %}
+        <div class="kb-revs"><span class="small text-secondary me-1">Revisiones {{ t.revs_hechas }}/{{ t.revs|length }}</span>
+          {% for r in t.revs %}<button type="button" class="rev rev-{{ r.estado }}" data-rev="{{ r.pk }}" data-hora="{{ r.hora|time:'H:i' }}"
+            title="{% if r.realizada_en %}Revisada {{ r.realizada_en|date:'H:i:s' }}{% elif r.estado == 'toca' %}Toca revisar: clic para marcar{% elif r.estado == 'futura' %}Programada{% else %}No revisada{% endif %}"
+            {% if not editable or r.estado == 'hecha' or r.estado == 'futura' %}disabled{% endif %}>{% if r.realizada_en %}<i class="bi bi-check-lg"></i> {% endif %}{{ r.hora|time:"H:i" }}</button>{% endfor %}
+        </div>{% endif %}
+      </article>
+    {% endfor %}
+    </div>
+  </section>
+{% empty %}<div class="vacio">No hay estados configurados.</div>{% endfor %}
+</div>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="detalle"><div class="offcanvas-header"><h5 class="offcanvas-title" id="d-titulo"></h5><button class="btn-close" data-bs-dismiss="offcanvas"></button></div>
+  <div class="offcanvas-body"><div id="d-estado" class="mb-2"></div><p id="d-desc" class="text-secondary" style="white-space:pre-line"></p><dl class="dato" id="d-datos"></dl>
+    <h6 class="mt-3"><i class="bi bi-alarm"></i> Revisiones del día</h6><ul class="timeline" id="d-revs"></ul>
+    <h6 class="mt-3"><i class="bi bi-clock-history"></i> Trazabilidad del día</h6><ul class="timeline" id="d-movs"></ul></div></div>
+
+<div class="modal fade" id="m-bloqueo" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title">Motivo del bloqueo</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body"><textarea id="m-obs" class="form-control" rows="3" placeholder="¿Qué impide continuar con la tarea?"></textarea><div class="text-danger small mt-1 d-none" id="m-err">Debes indicar el motivo.</div></div>
+  <div class="modal-footer"><button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary" id="m-ok">Marcar como bloqueada</button></div>
+</div></div></div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'frontend/js/tablero.js' %}"></script>{% endblock %}

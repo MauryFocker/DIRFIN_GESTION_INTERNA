@@ -1,0 +1,89 @@
+{% extends "frontend/base.html" %}
+{% block titulo %}Ticket {{ ticket.codigo }}{% endblock %}
+{% block h1 %}Ticket {{ ticket.codigo }} {% include "frontend/_estado.html" with estado=ticket.estado %}{% endblock %}
+{% block sub %}{{ ticket.seccion }} · creado el {{ ticket.creado_en|date:"d-m-Y H:i" }}{% endblock %}
+{% block acciones %}
+{% if puede_asignar %}<button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-asignar"><i class="bi bi-person-check-fill"></i> {% if ticket.asignado_a %}Reasignar{% else %}Asignar{% endif %}</button>{% endif %}
+{% if puede_reabrir %}<button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#m-reabrir"><i class="bi bi-arrow-counterclockwise"></i> Reingresar ticket</button>{% endif %}
+<a href="{% if cierre %}{% url 'frontend:cierre_bandeja' %}{% else %}{% url 'frontend:bandeja' %}{% endif %}" class="btn btn-outline-secondary">Volver a la bandeja</a>{% if puede_anexar %} <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#m-anexar"><i class="bi bi-diagram-2"></i> Anexar a otra sección</button>{% endif %}{% endblock %}
+{% block contenido %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="dai-card mb-3"><div class="card-h"><span><i class="bi bi-card-text"></i> Detalle</span></div><div class="card-b">
+      <dl class="dato row">
+        <div class="col-md-6"><dt>Categoría</dt><dd>{{ ticket.categoria.nombre }}</dd></div>
+        <div class="col-md-6"><dt>Solicitante</dt><dd>{{ ticket.solicitante_completo }}</dd></div>
+        <div class="col-md-6"><dt>Unidad</dt><dd>{{ ticket.unidad }}</dd></div>
+        <div class="col-md-6"><dt>Fuente de Financiamiento</dt><dd>{{ ticket.entidad|default:"No indicada" }}</dd></div>
+        {% if ticket.subcategoria %}<div class="col-md-6"><dt>Sub-categoría</dt><dd>{{ ticket.subcategoria }}</dd></div>{% endif %}
+        {% if ticket.modulo %}<div class="col-md-6"><dt>Módulo</dt><dd>{{ ticket.modulo }}</dd></div>{% endif %}
+        {% if ticket.nombre_programa %}<div class="col-md-6"><dt>Programa / reporte</dt><dd>{{ ticket.nombre_programa }}</dd></div>{% endif %}
+        <div class="col-md-6"><dt>Asignado a</dt><dd>{{ ticket.asignado_a|default:"Sin asignar" }}</dd></div>
+        <div class="col-md-6"><dt>Importancia</dt><dd>{{ ticket.get_prioridad_display|default:"Sin definir" }}</dd></div>
+        {% if reaperturas %}<div class="col-md-6"><dt>Reingresos</dt><dd><span class="badge text-bg-danger">{{ reaperturas }}</span></dd></div>{% endif %}
+        <div class="col-12"><dt>Descripción</dt><dd style="white-space:pre-line">{{ ticket.descripcion }}</dd></div>
+        {% if ticket.observacion %}<div class="col-12"><dt>Observación</dt><dd style="white-space:pre-line">{{ ticket.observacion }}</dd></div>{% endif %}
+      </dl>
+    </div></div>
+    <div class="dai-card"><div class="card-h"><span><i class="bi bi-paperclip"></i> Documentos de respaldo</span><span class="badge text-bg-light">{{ adjuntos|length }}</span></div><div class="card-b">
+      {% for a in adjuntos %}
+        <a class="d-flex align-items-center gap-2 mb-2 text-decoration-none" href="{{ a.archivo.url }}" target="_blank"><i class="bi bi-file-earmark-arrow-down fs-5"></i>{{ a.descripcion|default:a.archivo.name }}<small class="text-secondary ms-auto">{{ a.subido_en|date:"d-m-Y H:i" }}</small></a>
+      {% empty %}<span class="text-secondary">Sin documentos adjuntos.</span>{% endfor %}
+    </div></div>
+  </div>
+  <div class="col-lg-4">
+    {% if familia %}
+    <div class="dai-card mb-3"><div class="card-h"><span><i class="bi bi-diagram-3-fill"></i> Tickets vinculados</span></div><div class="card-b">
+      {% for f in familia %}
+      <a class="d-block mb-2 text-decoration-none" href="{% url 'frontend:detalle' f.pk %}">
+        <b>{{ f.codigo }}</b> · {{ f.seccion }} {% include "frontend/_estado.html" with estado=f.estado %}
+        <div class="small text-secondary">{% if f.pk == ticket.origen_id %}Ticket de origen{% elif f.origen_id == ticket.pk %}Anexo de este ticket{% else %}Misma cadena{% endif %} · {{ f.categoria.nombre|truncatechars:40 }} · {{ f.asignado_a|default:"Sin asignar" }}</div></a>
+      {% endfor %}
+      {% if not ticket.propio %}<div class="small text-secondary mt-2">Solo lectura: pertenece a otra sección.</div>{% endif %}
+    </div></div>
+    {% endif %}
+    <div class="dai-card"><div class="card-h"><span><i class="bi bi-clock-history"></i> Trazabilidad</span></div><div class="card-b">
+      <ul class="timeline">
+      {% for h in historial %}
+        <li><div class="fw-medium">{% if h.estado_anterior %}{{ h.estado_anterior }} → {% endif %}{{ h.estado_nuevo }}</div>
+          <div class="small text-secondary">{{ h.fecha|date:"d-m-Y H:i" }}{% if h.usuario %} · {{ h.usuario.get_username }}{% endif %}</div>
+          {% if h.asignado_a %}<div class="small">Asignado a {{ h.asignado_a }}</div>{% endif %}
+          {% if h.observacion %}<div class="small mt-1">{{ h.observacion }}</div>{% endif %}</li>
+      {% endfor %}
+      </ul>
+    </div></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if puede_anexar %}
+<div class="modal fade" id="m-anexar" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="{% url 'frontend:anexar' ticket.pk %}">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">Anexar {{ ticket.codigo }} a otra sección</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body vstack gap-3">
+    <p class="small text-secondary mb-0">Se crea un ticket nuevo en la otra sección con los datos de este; ellos verán su historial y documentos, y tú verás su avance.</p>
+    <div><label class="form-label">{{ form_anexar.categoria.label }}</label>{{ form_anexar.categoria }}</div>
+    <div><label class="form-label">{{ form_anexar.descripcion.label }}</label>{{ form_anexar.descripcion }}</div>
+    <div><label class="form-label">{{ form_anexar.nombre_programa.label }}</label>{{ form_anexar.nombre_programa }}</div>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary">Anexar</button></div>
+</form></div></div>
+{% endif %}
+{% if puede_asignar %}
+<div class="modal fade" id="m-asignar" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="{% url 'frontend:asignar' ticket.pk %}">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">Asignar ticket {{ ticket.codigo }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body vstack gap-3">
+    <div><label class="form-label">{{ form_asignar.asignado_a.label }}</label>{{ form_asignar.asignado_a }}</div>
+    <div><label class="form-label">{{ form_asignar.prioridad.label }}</label>{{ form_asignar.prioridad }}</div>
+    <div><label class="form-label">{{ form_asignar.observacion.label }}</label>{{ form_asignar.observacion }}</div>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary">Guardar</button></div>
+</form></div></div>
+{% endif %}
+{% if puede_reabrir %}
+<div class="modal fade" id="m-reabrir" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="{% url 'frontend:reabrir' ticket.pk %}">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">Reingresar ticket {{ ticket.codigo }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body"><label class="form-label">{{ form_reabrir.observacion.label }}</label>{{ form_reabrir.observacion }}<div class="form-text">Queda registrado en la trazabilidad y cuenta como reingreso en los análisis.</div></div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-danger">Reingresar</button></div>
+</form></div></div>
+{% endif %}
+{% endblock %}

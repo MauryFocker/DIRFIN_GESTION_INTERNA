@@ -1,0 +1,20 @@
+{% extends "frontend/base.html" %}
+{% block titulo %}{{ archivo.nombre }}{% endblock %}
+{% block h1 %}{{ archivo.nombre }}{% endblock %}
+{% block sub %}{{ archivo.get_unidad_informante_display }} · {{ archivo.tipo }} · {{ archivo.formato|upper }} · subido el {{ archivo.creado_en|date:"d-m-Y H:i" }}{% endblock %}
+{% block acciones %}<a href="{% url 'frontend:archivos_historial' %}?unidad={{ archivo.unidad_informante }}" class="btn btn-outline-secondary">Volver al historial</a>{% endblock %}
+{% block contenido %}
+<div class="dai-card"><div class="card-h"><span><i class="bi bi-clock-history"></i> Versiones y modificaciones</span><span class="badge text-bg-light">{{ versiones|length }}</span></div>
+<div class="table-responsive"><table class="dai">
+  <thead><tr><th>Versión</th><th>Fecha</th><th>Usuario</th><th>Modificación</th><th class="text-end">Acciones</th></tr></thead><tbody>
+  {% for v in versiones %}
+    <tr><td><b>{{ v.rotulo }}</b>{% if forloop.first %} <span class="badge text-bg-success">actual</span>{% endif %}</td>
+      <td class="text-nowrap">{{ v.fecha|date:"d-m-Y H:i" }}</td><td>{{ v.usuario.first_name|default:v.usuario.username|default:"—" }}</td><td style="white-space:pre-line">{{ v.nota }}</td>
+      <td class="text-end text-nowrap">
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'frontend:archivos' %}?v={{ v.pk }}"><i class="bi bi-eye-fill"></i> Ver</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'frontend:archivo_descargar' v.pk %}"><i class="bi bi-download"></i></a>
+        {% if not forloop.first %}<form method="post" action="{% url 'frontend:archivo_restaurar' v.pk %}" class="d-inline" onsubmit="return confirm('¿Restaurar la versión {{ v.rotulo }} como versión nueva?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-arrow-counterclockwise"></i> Restaurar</button></form>{% endif %}
+      </td></tr>
+  {% endfor %}
+  </tbody></table></div></div>
+{% endblock %}

@@ -1,0 +1,19 @@
+<div class="dai-card mb-3"><div class="card-h"><span><i class="bi bi-sliders"></i> Reglas de {{ tipo_reglas }}</span><span class="badge text-bg-light">{{ reglas|length }}</span></div><div class="card-b">
+  <p class="small text-secondary">Valores que <b>no deben aparecer</b> en una etiqueta. Se aplican automáticamente cada vez que se lee un archivo de este tipo.</p>
+  {% for r in reglas %}
+    <div class="border rounded p-2 mb-2">
+      <div class="d-flex justify-content-between align-items-start gap-2"><div class="font-monospace fw-medium">&lt;{{ r.etiqueta }}&gt;</div>
+        <form method="post" action="{% url 'frontend:regla_eliminar' r.pk %}" onsubmit="return confirm('¿Eliminar la regla de {{ r.etiqueta }}?')">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}"><button class="btn btn-sm btn-link text-danger p-0" title="Eliminar regla"><i class="bi bi-trash"></i></button></form></div>
+      <div class="mt-1">{% for x in r.valores %}<span class="badge text-bg-danger me-1">{{ x }}</span>{% endfor %}</div>
+    </div>
+  {% empty %}<div class="small text-secondary mb-2">Aún no hay reglas para este tipo.</div>{% endfor %}
+  <form method="post" action="{% url 'frontend:regla_agregar' %}" class="vstack gap-2 border-top pt-3 mt-3">{% csrf_token %}
+    <input type="hidden" name="tipo" value="{{ tipo_reglas }}"><input type="hidden" name="next" value="{{ next }}">
+    <div class="fw-medium small">Agregar regla</div>
+    <input class="form-control" name="etiqueta" placeholder="Etiqueta a revisar (ej. Tipo_Documento)" required>
+    <textarea class="form-control" name="valores" rows="2" placeholder="Valores INCORRECTOS, separados por coma, espacio o salto de línea (ej. 3400, 3200)" required></textarea>
+    <div class="form-text">Si la etiqueta ya tiene regla, los valores se suman a los existentes.</div>
+    <button class="btn btn-outline-primary btn-sm"><i class="bi bi-plus-lg"></i> Guardar regla</button>
+  </form>
+  {% if version %}<a class="btn btn-primary w-100 mt-3" href="?v={{ version.pk }}&revisar=1"><i class="bi bi-play-fill"></i> Revisar documento con estas reglas</a>{% endif %}
+</div></div>

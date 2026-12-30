@@ -1,0 +1,40 @@
+{% extends "frontend/base.html" %}
+{% load static %}
+{% block titulo %}{% if cierre %}Gráficas de Cierre Contable{% else %}Gráficas de tickets{% endif %}{% endblock %}
+{% block h1 %}{% if cierre %}Gráficas de Cierre Contable{% else %}Gráficas de tickets{% endif %}{% endblock %}
+{% block sub %}{% if cierre %}Cierre Anual y Mensual{% elif es_global %}Control general del departamento{% else %}{{ perfil.secciones_texto }}{% endif %} · {{ desde|date:"d-m-Y" }} al {{ hasta|date:"d-m-Y" }}{% endblock %}
+{% block contenido %}
+<form method="get" class="dai-card mb-3"><div class="card-b"><div class="row g-3 align-items-end">
+  {% if es_global and not cierre %}<div class="col-lg-3 col-6"><label class="form-label">Sección</label>{{ filtro.seccion }}</div>{% endif %}
+  <div class="col-lg-3 col-6"><label class="form-label">Categoría</label>{{ filtro.categoria }}</div>
+  <div class="col-lg-2 col-6"><label class="form-label">Desde</label>{{ filtro.desde }}</div>
+  <div class="col-lg-2 col-6"><label class="form-label">Hasta</label>{{ filtro.hasta }}</div>
+  <div class="col-auto ms-auto"><button class="btn btn-navy"><i class="bi bi-funnel-fill"></i> Aplicar</button></div>
+</div></div></form>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl"><div class="dai-card kpi"><span class="ico"><i class="bi bi-ticket-perforated"></i></span><div><div class="n">{{ datos.total }}</div><div class="l">Tickets creados</div></div></div></div>
+  <div class="col-6 col-xl"><div class="dai-card kpi"><span class="ico" style="background:rgba(25,135,84,.12);color:#198754"><i class="bi bi-check2-circle"></i></span><div><div class="n">{{ datos.terminados }}</div><div class="l">Terminados ({{ datos.pct_terminados }}%)</div></div></div></div>
+  <div class="col-6 col-xl"><div class="dai-card kpi"><span class="ico" style="background:rgba(253,126,20,.14);color:#fd7e14"><i class="bi bi-hourglass-split"></i></span><div><div class="n">{{ datos.abiertos }}</div><div class="l">Pendientes</div></div></div></div>
+  <div class="col-6 col-xl"><div class="dai-card kpi"><span class="ico"><i class="bi bi-stopwatch"></i></span><div><div class="n" style="font-size:1.35rem">{{ datos.promedio }}</div><div class="l">Tiempo prom. de resolución</div></div></div></div>
+  <div class="col-6 col-xl"><div class="dai-card kpi"><span class="ico" style="background:rgba(220,53,69,.12);color:#dc3545"><i class="bi bi-arrow-counterclockwise"></i></span><div><div class="n">{{ datos.reabiertos }}</div><div class="l">Tickets reingresados ({{ datos.reaperturas }} reingresos)</div></div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5"><div class="dai-card"><div class="card-h"><span><i class="bi bi-pie-chart-fill"></i> Tickets por estado</span></div><div class="card-b"><div class="chart-box"><canvas id="g-estado"></canvas></div></div></div></div>
+  <div class="col-lg-7"><div class="dai-card"><div class="card-h"><span><i class="bi bi-graph-up"></i> Evolución: creados vs terminados</span></div><div class="card-b"><div class="chart-box"><canvas id="g-serie"></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="dai-card"><div class="card-h"><span><i class="bi bi-tags-fill"></i> Por categoría</span></div><div class="card-b"><div class="chart-box"><canvas id="g-categoria"></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="dai-card"><div class="card-h"><span><i class="bi bi-building"></i> Por unidad solicitante</span></div><div class="card-b"><div class="chart-box"><canvas id="g-unidad"></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="dai-card"><div class="card-h"><span><i class="bi bi-person-badge-fill"></i> Carga por trabajador</span></div><div class="card-b"><div class="chart-box"><canvas id="g-trabajador"></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="dai-card"><div class="card-h"><span><i class="bi bi-coin"></i> Por fuente de financiamiento</span></div><div class="card-b"><div class="chart-box"><canvas id="g-entidad"></canvas></div></div></div></div>
+  {% if cierre %}
+  <div class="col-lg-6"><div class="dai-card"><div class="card-h"><span><i class="bi bi-wrench-adjustable"></i> Por sub-categoría (tipo de trabajo)</span></div><div class="card-b"><div class="chart-box"><canvas id="g-subcategoria"></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="dai-card"><div class="card-h"><span><i class="bi bi-grid-3x3-gap-fill"></i> Por módulo</span></div><div class="card-b"><div class="chart-box"><canvas id="g-modulo"></canvas></div></div></div></div>
+  {% endif %}
+</div>
+{{ datos_json|json_script:"datos-graficas" }}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'frontend/vendor/chartjs/chart.umd.js' %}"></script>
+<script src="{% static 'frontend/js/graficas.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es-cl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Tickets D.A.I{% endblock %} · Tickets D.A.I</title>
+  <link rel="stylesheet" href="{% static 'frontend/vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'frontend/vendor/icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'frontend/css/dai.css' %}">
+  <link rel="icon" href="{% static 'frontend/img/logo.png' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<aside class="dai-sidebar">
+  <a class="dai-brand" href="{% url 'frontend:bandeja' %}">
+    <span class="logo"><img src="{% static 'frontend/img/logo.png' %}" alt="Logo"></span>
+    <span class="name">TICKETS<br>D.A.I<small>Departamento de TI</small></span>
+  </a>
+  {# Para sumar módulos (p. ej. Planificación de tareas) basta agregar un enlace aquí y su app/URL. #}
+  <nav class="dai-nav">
+    {% if secciones_dai %}
+    <div class="titulo">Tickets</div>
+    <a href="{% url 'frontend:bandeja' %}" class="{% if nav == 'bandeja' %}activo{% endif %}"><i class="bi bi-inbox-fill"></i> Bandeja de Tickets</a>
+    <a href="{% url 'frontend:graficas' %}" class="{% if nav == 'graficas' %}activo{% endif %}"><i class="bi bi-bar-chart-line-fill"></i> Gráficas de tickets</a>
+    <a href="{% url 'frontend:reportes' %}" class="{% if nav == 'reportes' %}activo{% endif %}"><i class="bi bi-file-earmark-pdf-fill"></i> Generar reporte</a>
+    <div class="titulo">Tareas diarias</div>
+    <a href="{% url 'frontend:tablero' %}" class="{% if nav == 'tablero' %}activo{% endif %}"><i class="bi bi-kanban-fill"></i> Tablero diario</a>
+    <a href="{% url 'frontend:tareas_historial' %}" class="{% if nav == 'tareas_historial' %}activo{% endif %}"><i class="bi bi-calendar-check-fill"></i> Historial de tareas</a>
+    {% endif %}
+    {% if puede_cierre %}
+    <div class="titulo">Cierre contable</div>
+    <a href="{% url 'frontend:cierre_bandeja' %}" class="{% if nav == 'cierre_bandeja' %}activo{% endif %}"><i class="bi bi-journal-check"></i> Bandeja de Cierre Contable</a>
+    <a href="{% url 'frontend:cierre_graficas' %}" class="{% if nav == 'cierre_graficas' %}activo{% endif %}"><i class="bi bi-graph-up-arrow"></i> Gráficas de Cierre Contable</a>
+    <div class="titulo">Archivos XML/INF</div>
+    <a href="{% url 'frontend:archivos' %}" class="{% if nav == 'archivos_analizador' %}activo{% endif %}"><i class="bi bi-file-earmark-code-fill"></i> Analizador de archivos</a>
+    <a href="{% url 'frontend:archivos_historial' %}" class="{% if nav == 'archivos_historial' %}activo{% endif %}"><i class="bi bi-clock-history"></i> Historial de edición</a>
+    {% endif %}
+    {% if request.user.is_staff %}
+    <div class="titulo">Administración</div>
+    <a href="{% url 'admin:index' %}"><i class="bi bi-gear-fill"></i> Panel de administración</a>
+    {% endif %}
+  </nav>
+  <div class="dai-user d-flex align-items-center gap-2">
+    <span class="avatar">{% if perfil %}{{ perfil.nombre|slice:":1"|upper }}{% else %}{{ request.user.username|slice:":1"|upper }}{% endif %}</span>
+    <a href="{% url 'frontend:cuenta' %}" class="flex-grow-1 lh-sm text-white" title="Mi cuenta">
+      <div class="fw-medium">{% if perfil %}{{ perfil }}{% else %}{{ request.user.get_full_name|default:request.user.username }}{% endif %}</div>
+      <div class="rol">{% if es_global %}Jefe DAI · todas las secciones{% elif perfil %}{{ perfil.secciones_texto }}{% endif %}</div>
+    </a>
+    <form method="post" action="{% url 'frontend:logout' %}">{% csrf_token %}
+      <button class="btn btn-link p-0 text-white-50" title="Cerrar sesión"><i class="bi bi-box-arrow-right fs-5"></i></button>
+    </form>
+  </div>
+</aside>
+
+<div class="dai-main">
+  <header class="dai-top">
+    <button class="btn btn-sm btn-outline-secondary d-lg-none" data-toggle-menu><i class="bi bi-list"></i></button>
+    <div class="flex-grow-1">
+      <h1>{% block h1 %}{% endblock %}</h1>
+      <div class="sub">{% block sub %}{% endblock %}</div>
+    </div>
+    {% block acciones %}{% endblock %}
+  </header>
+  <main class="dai-content">
+    {% for m in messages %}<div class="alert alert-{{ m.tags|default:'info' }} alert-dismissible fade show">{{ m }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endfor %}
+    {% block contenido %}{% endblock %}
+  </main>
+  <footer class="dai-foot"><span>© {% now "Y" %} Tickets D.A.I · Departamento de TI</span><span>Versión 1.0</span></footer>
+</div>
+<button class="notif-fab" id="notif-fab" data-bs-toggle="offcanvas" data-bs-target="#notif-panel" aria-label="Notificaciones"
+        data-url-contador="{% url 'frontend:notif_contador' %}" data-url-panel="{% url 'frontend:notif_panel' %}" data-url-leer="{% url 'frontend:notif_leer' %}">
+  <i class="bi bi-bell-fill"></i><span class="badge rounded-pill bg-danger d-none" id="notif-badge">0</span>
+</button>
+<div class="offcanvas offcanvas-end" tabindex="-1" id="notif-panel" aria-labelledby="notif-titulo">
+  <div class="offcanvas-header"><h5 class="offcanvas-title" id="notif-titulo"><i class="bi bi-bell"></i> Notificaciones</h5><button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button></div>
+  <div class="offcanvas-body p-0"><div id="notif-lista"></div></div>
+  <div class="p-3 border-top"><a href="{% url 'frontend:notificaciones' %}" class="btn btn-outline-primary w-100">Ver historial completo</a></div>
+</div>
+<script src="{% static 'frontend/vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'frontend/js/app.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

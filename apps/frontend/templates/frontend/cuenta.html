@@ -1,0 +1,24 @@
+{% extends "frontend/base.html" %}
+{% block titulo %}Mi cuenta{% endblock %}
+{% block h1 %}Mi cuenta{% endblock %}
+{% block sub %}Datos de acceso y actividad reciente{% endblock %}
+{% block acciones %}<a href="{% url 'frontend:cambiar_password' %}" class="btn btn-primary"><i class="bi bi-key-fill"></i> Cambiar contraseña</a>{% endblock %}
+{% block contenido %}
+<div class="row g-3">
+  <div class="col-lg-4"><div class="dai-card"><div class="card-h"><span><i class="bi bi-person-badge-fill"></i> Perfil</span></div><div class="card-b">
+    <dl class="dato mb-0">
+      <dt>RUT</dt><dd>{{ request.user.username }}</dd>
+      <dt>Nombre</dt><dd>{% if perfil %}{{ perfil }}{% else %}{{ request.user.get_full_name|default:"—" }}{% endif %}</dd>
+      <dt>Departamento</dt><dd>{% if es_global %}Todas las secciones (Jefe DAI){% elif perfil %}{{ perfil.secciones_texto }}{% else %}—{% endif %}</dd>
+      <dt>Último ingreso anterior</dt><dd class="mb-0">{{ request.user.last_login|date:"d-m-Y H:i" }}</dd>
+    </dl>
+  </div></div></div>
+  <div class="col-lg-8"><div class="dai-card"><div class="card-h"><span><i class="bi bi-clock-history"></i> Actividad de acceso</span></div>
+    <div class="table-responsive"><table class="dai">
+      <thead><tr><th>Fecha y hora</th><th>Evento</th><th>IP</th></tr></thead>
+      <tbody>{% for a in accesos %}
+        <tr><td class="text-nowrap">{{ a.fecha|date:"d-m-Y H:i:s" }}</td><td>{{ a.get_evento_display }}</td><td>{{ a.ip|default:"—" }}</td></tr>
+      {% empty %}<tr><td colspan="3"><div class="vacio">Sin actividad registrada.</div></td></tr>{% endfor %}</tbody>
+    </table></div></div></div>
+</div>
+{% endblock %}

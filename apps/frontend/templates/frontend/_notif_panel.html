@@ -1,0 +1,6 @@
+{% for n in items %}
+<a href="{% url 'frontend:detalle' n.ticket_id %}" class="notif-item {% if not n.leida %}nueva{% endif %}">
+  <span class="dot" style="background:{{ n.ticket.estado.color_estado }}"></span>
+  <span class="flex-grow-1"><span class="d-block">{{ n.mensaje }}</span><small class="text-secondary">{{ n.creada_en|date:"d-m-Y H:i" }}</small></span>
+</a>
+{% empty %}<div class="vacio"><i class="bi bi-bell-slash"></i>Sin notificaciones.</div>{% endfor %}

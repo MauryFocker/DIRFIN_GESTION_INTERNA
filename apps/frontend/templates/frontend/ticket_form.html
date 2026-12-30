@@ -1,0 +1,51 @@
+{% extends "frontend/base.html" %}
+{% load static %}
+{% block titulo %}Nuevo ticket{% endblock %}
+{% block h1 %}Nuevo ticket{% endblock %}
+{% block sub %}Completa los datos del requerimiento{% endblock %}
+{% block acciones %}<a href="{% if cierre %}{% url 'frontend:cierre_bandeja' %}{% else %}{% url 'frontend:bandeja' %}{% endif %}" class="btn btn-outline-secondary">Volver</a>{% endblock %}
+{% block contenido %}
+<form method="post" enctype="multipart/form-data"><div class="row g-3 align-items-start"><div class="col-xl-8"><div class="dai-card"><div class="card-b">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="row g-3">
+    <div class="col-md-6"><label class="form-label" for="{{ form.unidad.id_for_label }}">{{ form.unidad.label }}</label>{{ form.unidad }}<div class="text-danger small">{{ form.unidad.errors }}</div></div>
+    <div class="col-md-6"><label class="form-label" for="{{ form.entidad.id_for_label }}">{{ form.entidad.label }}</label>{{ form.entidad }}<div class="text-danger small">{{ form.entidad.errors }}</div></div>
+    <div class="col-12"><label class="form-label" for="{{ form.categoria.id_for_label }}">{{ form.categoria.label }}</label>{{ form.categoria }}<div class="text-danger small">{{ form.categoria.errors }}</div></div>
+    {% if form.subcategoria %}<div class="col-md-6"><label class="form-label" for="{{ form.subcategoria.id_for_label }}">{{ form.subcategoria.label }}</label>{{ form.subcategoria }}<div class="text-danger small">{{ form.subcategoria.errors }}</div></div>{% endif %}
+    <div class="{% if cierre %}col-md-6" data-fijo="1{% else %}col-12 d-none{% endif %}" id="grupo-modulo"><label class="form-label" for="{{ form.modulo.id_for_label }}">{% if cierre %}Módulo SAFI{% else %}Módulo del sistema{% endif %}</label>{{ form.modulo }}<div class="text-danger small">{{ form.modulo.errors }}</div></div>
+    <div class="col-12 d-none" id="grupo-programa"><label class="form-label" for="{{ form.nombre_programa.id_for_label }}">Nombre</label>{{ form.nombre_programa }}<div class="text-danger small">{{ form.nombre_programa.errors }}</div></div>
+    <div class="col-12"><label class="form-label" for="{{ form.solicitante.id_for_label }}">Solicitante</label>
+      <div class="row g-2"><div class="col-sm-4 col-5">{{ form.grado_solicitante }}</div><div class="col-sm-8 col-7">{{ form.solicitante }}</div></div>
+      <div class="text-danger small">{{ form.grado_solicitante.errors }}{{ form.solicitante.errors }}</div></div>
+    <div class="col-12"><label class="form-label" for="{{ form.descripcion.id_for_label }}">Descripción</label>{{ form.descripcion }}<div class="text-danger small">{{ form.descripcion.errors }}</div></div>
+    <div class="col-12"><label class="form-label" for="{{ form.observacion.id_for_label }}">Observación</label>{{ form.observacion }}</div>
+    <div class="col-12"><div class="form-check form-switch">{{ form.finalizado }}<label class="form-check-label fw-medium" for="{{ form.finalizado.id_for_label }}">{{ form.finalizado.label }}</label></div><div class="form-text">{{ form.finalizado.help_text }}</div></div>
+    <div class="col-12"><label class="form-label"><i class="bi bi-paperclip"></i> Documentos o imágenes de respaldo</label>
+      {{ form.archivos }}
+      <div id="zona-adjuntos" class="adjuntos-zona">
+        <button type="button" class="btn btn-outline-primary btn-sm" id="btn-adjuntar"><i class="bi bi-plus-lg"></i> Agregar archivos</button>
+        <span class="text-secondary small ms-2">Puedes agregar todos los que necesites, uno a uno o varios a la vez.</span>
+        <ul id="lista-adjuntos" class="list-unstyled mb-0 mt-2"></ul>
+      </div>
+      <div class="form-text">Correos, pantallazos, PDF, etc. Máximo 10 MB por archivo.</div><div class="text-danger small">{{ form.archivos.errors }}</div></div>
+  </div>
+  <div class="mt-4 d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-send-fill"></i> Crear ticket</button><a href="{% if cierre %}{% url 'frontend:cierre_bandeja' %}{% else %}{% url 'frontend:bandeja' %}{% endif %}" class="btn btn-outline-secondary">Cancelar</a></div>
+</div></div></div>
+{% if form.asignado_a %}
+<div class="col-xl-4"><div class="dai-card"><div class="card-h"><span><i class="bi bi-person-check-fill"></i> CREAR TICKET CON ASIGNACIÓN</span></div><div class="card-b">
+  <p class="small text-secondary">Opcional: elige al funcionario y el ticket se creará ya asignado. Solo se listan quienes pertenecen a la sección de la categoría elegida.</p>
+  <div class="asig-lista">
+    <label class="asig-item"><input type="radio" class="form-check-input" name="asignado_a" value="" {% if not form.asignado_a.value %}checked{% endif %}><span><b>Sin asignar</b><small>Queda «Creado» en la bandeja</small></span></label>
+    {% for t in form.trabajadores %}
+    <label class="asig-item" data-secciones="{{ t.sec }}"><input type="radio" class="form-check-input" name="asignado_a" value="{{ t.pk }}" {% if form.asignado_a.value|stringformat:"s" == t.pk|stringformat:"s" %}checked{% endif %}>
+      <span><b>{{ t }}</b><small>{{ t.secciones_texto }} · {{ t.abiertos }} abierto{{ t.abiertos|pluralize }}</small></span></label>
+    {% empty %}<div class="text-secondary small">No hay funcionarios disponibles.</div>{% endfor %}
+  </div>
+  <div class="mt-3"><label class="form-label" for="{{ form.prioridad.id_for_label }}">{{ form.prioridad.label }}</label>{{ form.prioridad }}</div>
+  <div class="text-danger small">{{ form.asignado_a.errors }}</div>
+</div></div></div>
+{% endif %}
+</div></form>
+{% endblock %}
+{% block scripts %}<script src="{% static 'frontend/js/ticket_form.js' %}"></script>{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "frontend/base.html" %}
+{% block titulo %}Historial de edición{% endblock %}
+{% block h1 %}Historial de edición de archivos{% endblock %}
+{% block sub %}{% if unidad %}{{ nombre_unidad }}{% else %}Todas las unidades{% endif %}{% if tipo %} · {{ tipo }}{% endif %} · {{ total }} archivo{{ total|pluralize }}{% endblock %}
+{% block acciones %}<a href="{% url 'frontend:archivos' %}" class="btn btn-primary"><i class="bi bi-upload"></i> Subir archivo</a>{% endblock %}
+{% block contenido %}
+<div class="chips mb-2">
+  <a class="chip {% if not unidad %}activo{% endif %}" href="?">Todas las unidades <b>{{ total_todos }}</b></a>
+  {% for u in unidades %}<a class="chip {% if unidad == u.clave %}activo{% endif %}" href="?unidad={{ u.clave }}">{{ u.nombre }} <b>{{ u.n }}</b></a>{% endfor %}
+</div>
+<div class="chips mb-3">
+  <a class="chip {% if not tipo %}activo{% endif %}" href="?{% if unidad %}unidad={{ unidad }}{% endif %}">Todos los tipos</a>
+  {% for c in chips %}<a class="chip {% if tipo == c.tipo %}activo{% endif %}" href="?{% if unidad %}unidad={{ unidad }}&{% endif %}tipo={{ c.tipo }}">{{ c.tipo }} <b>{{ c.n }}</b></a>{% endfor %}
+</div>
+{% for m in meses %}
+<div class="dai-card mb-3"><div class="card-h"><span><i class="bi bi-calendar-month"></i> {{ m.fecha|date:"F Y"|capfirst }}</span><span class="badge text-bg-light">{{ m.archivos|length }}</span></div>
+<div class="table-responsive"><table class="dai">
+  <thead><tr>{% if not unidad %}<th>Unidad</th>{% endif %}<th>Tipo</th><th>Archivo</th><th>Formato</th><th>Versiones</th><th>Última modificación</th><th>Subido por</th></tr></thead><tbody>
+  {% for a in m.archivos %}
+    <tr class="fila-link" data-href="{% url 'frontend:archivo_detalle' a.pk %}">
+      {% if not unidad %}<td class="small">{{ a.get_unidad_informante_display }}</td>{% endif %}
+      <td><span class="badge text-bg-light">{{ a.tipo }}</span></td><td><a class="num" href="{% url 'frontend:archivo_detalle' a.pk %}">{{ a.nombre }}</a></td>
+      <td>{{ a.formato|upper }}</td><td>{{ a.n_versiones }}</td><td class="text-nowrap">{{ a.ultima|date:"d-m-Y H:i" }}</td><td>{{ a.creado_por.first_name|default:a.creado_por.username }}</td></tr>
+  {% endfor %}
+  </tbody></table></div></div>
+{% empty %}
+<div class="dai-card"><div class="card-b"><div class="vacio"><i class="bi bi-folder2-open"></i>No hay archivos con este filtro.</div></div></div>
+{% endfor %}
+{% endblock %}
